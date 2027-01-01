@@ -49,6 +49,7 @@ namespace FoodAdder
             picture = new PictureBox();
             Import = new Button();
             nutrientTable = new TableLayoutPanel();
+            SelectLang = new Button();
             ((System.ComponentModel.ISupportInitialize)FoodTable).BeginInit();
             ((System.ComponentModel.ISupportInitialize)picture).BeginInit();
             SuspendLayout();
@@ -57,7 +58,6 @@ namespace FoodAdder
             // 
             FoodTable.AllowUserToAddRows = false;
             FoodTable.AllowUserToDeleteRows = false;
-            FoodTable.AllowUserToResizeColumns = false;
             FoodTable.AllowUserToResizeRows = false;
             FoodTable.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
             FoodTable.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
@@ -122,7 +122,7 @@ namespace FoodAdder
             label2.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             label2.AutoSize = true;
             label2.Font = new Font("Segoe UI", 14.25F, FontStyle.Bold, GraphicsUnit.Point, 162);
-            label2.Location = new Point(417, 74);
+            label2.Location = new Point(417, 56);
             label2.Name = "label2";
             label2.Size = new Size(172, 25);
             label2.TabIndex = 4;
@@ -132,9 +132,9 @@ namespace FoodAdder
             // 
             saveChanges.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             saveChanges.Enabled = false;
-            saveChanges.Location = new Point(629, 305);
+            saveChanges.Location = new Point(629, 295);
             saveChanges.Name = "saveChanges";
-            saveChanges.Size = new Size(100, 30);
+            saveChanges.Size = new Size(103, 40);
             saveChanges.TabIndex = 7;
             saveChanges.Text = "Save";
             saveChanges.UseVisualStyleBackColor = true;
@@ -144,9 +144,9 @@ namespace FoodAdder
             // 
             DiscardChanges.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             DiscardChanges.Enabled = false;
-            DiscardChanges.Location = new Point(417, 305);
+            DiscardChanges.Location = new Point(417, 295);
             DiscardChanges.Name = "DiscardChanges";
-            DiscardChanges.Size = new Size(100, 30);
+            DiscardChanges.Size = new Size(100, 40);
             DiscardChanges.TabIndex = 19;
             DiscardChanges.Text = "Discard";
             DiscardChanges.UseVisualStyleBackColor = true;
@@ -180,7 +180,7 @@ namespace FoodAdder
             filePath.Location = new Point(125, 4);
             filePath.MaximumSize = new Size(637, 20);
             filePath.Name = "filePath";
-            filePath.Size = new Size(279, 20);
+            filePath.Size = new Size(200, 20);
             filePath.TabIndex = 25;
             filePath.Text = "Path to kubejs folder";
             filePath.TextChanged += filePath_TextChanged;
@@ -190,7 +190,7 @@ namespace FoodAdder
             label8.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             label8.AutoSize = true;
             label8.Font = new Font("Segoe UI", 12F);
-            label8.Location = new Point(612, 87);
+            label8.Location = new Point(595, 69);
             label8.Name = "label8";
             label8.Size = new Size(61, 21);
             label8.TabIndex = 26;
@@ -199,18 +199,18 @@ namespace FoodAdder
             // IdTx
             // 
             IdTx.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            IdTx.Location = new Point(612, 111);
+            IdTx.Location = new Point(595, 93);
             IdTx.Name = "IdTx";
-            IdTx.Size = new Size(127, 23);
+            IdTx.Size = new Size(137, 23);
             IdTx.TabIndex = 27;
             // 
             // DeleteEntry
             // 
             DeleteEntry.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             DeleteEntry.Enabled = false;
-            DeleteEntry.Location = new Point(523, 305);
+            DeleteEntry.Location = new Point(523, 295);
             DeleteEntry.Name = "DeleteEntry";
-            DeleteEntry.Size = new Size(100, 30);
+            DeleteEntry.Size = new Size(100, 40);
             DeleteEntry.TabIndex = 28;
             DeleteEntry.Text = "Delete";
             DeleteEntry.UseVisualStyleBackColor = true;
@@ -221,9 +221,9 @@ namespace FoodAdder
             picture.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             picture.Image = Properties.Resources.wife;
             picture.InitialImage = Properties.Resources.wife;
-            picture.Location = new Point(612, 132);
+            picture.Location = new Point(595, 122);
             picture.Name = "picture";
-            picture.Size = new Size(127, 128);
+            picture.Size = new Size(137, 137);
             picture.SizeMode = PictureBoxSizeMode.StretchImage;
             picture.TabIndex = 29;
             picture.TabStop = false;
@@ -242,15 +242,26 @@ namespace FoodAdder
             // nutrientTable
             // 
             nutrientTable.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            nutrientTable.AutoScroll = true;
             nutrientTable.BackColor = SystemColors.ControlDark;
             nutrientTable.ColumnCount = 2;
             nutrientTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
             nutrientTable.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-            nutrientTable.Location = new Point(423, 111);
+            nutrientTable.Location = new Point(423, 93);
             nutrientTable.Name = "nutrientTable";
-            nutrientTable.Size = new Size(166, 188);
-            nutrientTable.AutoScroll = true;
+            nutrientTable.Size = new Size(166, 196);
             nutrientTable.TabIndex = 31;
+            // 
+            // SelectLang
+            // 
+            SelectLang.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+            SelectLang.Location = new Point(331, 4);
+            SelectLang.Name = "SelectLang";
+            SelectLang.Size = new Size(73, 23);
+            SelectLang.TabIndex = 32;
+            SelectLang.Text = "Set lang.";
+            SelectLang.UseVisualStyleBackColor = true;
+            SelectLang.Click += SetLang_Click;
             // 
             // NutritionAdder
             // 
@@ -258,6 +269,7 @@ namespace FoodAdder
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = SystemColors.Control;
             ClientSize = new Size(744, 352);
+            Controls.Add(SelectLang);
             Controls.Add(nutrientTable);
             Controls.Add(Import);
             Controls.Add(picture);
@@ -302,5 +314,6 @@ namespace FoodAdder
         private PictureBox picture;
         private Button Import;
         private TableLayoutPanel nutrientTable;
+        private Button SelectLang;
     }
 }

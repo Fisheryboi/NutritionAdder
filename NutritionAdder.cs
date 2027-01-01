@@ -1,26 +1,36 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 using System.Data;
 using System.Data.Common;
+using System.Diagnostics;
 using System.Diagnostics.Eventing.Reader;
 using System.Drawing.Imaging;
 using System.Numerics;
 using System.Windows.Forms;
 using System.Xml.Linq;
 using static FoodAdder.NutritionAdder;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.Rebar;
 using static System.Windows.Forms.VisualStyles.VisualStyleElement.TextBox;
 
 namespace FoodAdder
 {
+    //TODO:
+    //Fix dropped dairy updates
+    //Fix Runtime Language changes
+
+
     public partial class NutritionAdder : Form
     {
         bool FirstWrite = true;
         bool hasSaved = true;
+        string langPath = string.Empty;
 
         List<string> nutrients = new List<string>();
         Dictionary<string, string> TranslationDictionary = new();
+        Dictionary<string, string> invTranslationDictionary = new();
 
         public NutritionAdder()
         {
@@ -37,7 +47,8 @@ namespace FoodAdder
             if ((e.Control && e.KeyCode == Keys.S) || e.KeyCode == Keys.Enter)
             {
                 int find = selectBox.FindString(selectBox.Text);
-                if (find != -1) {
+                if (find != -1)
+                {
                     FoodTable.FirstDisplayedScrollingRowIndex = find;
                     FoodTable.Rows[find].Selected = true;
                 }
@@ -51,6 +62,7 @@ namespace FoodAdder
 
         void updateFromCell(object sender, DataGridViewCellEventArgs e)
         {
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
             int r = e.RowIndex;
             int c = e.ColumnIndex;
 
@@ -112,7 +124,14 @@ namespace FoodAdder
                 foreach (var kp in nutrients)
                 {
                     if (fooditem.nutrients.ContainsKey(kp)) continue;
-                    fooditem.nutrients.Add(kp, valuesSubstring.Contains(kp) ? ExtractNutrientValue(valuesSubstring, kp) : 0);
+                    if (valuesSubstring.Contains(kp))
+                    {
+                        fooditem.nutrients.Add(kp, ExtractNutrientValue(valuesSubstring, kp));
+                    }
+                    else
+                    {
+                        fooditem.nutrients.Add(kp, 0);
+                    }
                 }
             }
             fooditem.id = id;
@@ -125,7 +144,6 @@ namespace FoodAdder
 
         void browsePath_Click(object sender, EventArgs e)
         {
-
             FolderBrowserDialog folderBrowserDialog = new FolderBrowserDialog();
             folderBrowserDialog.Description = "Select your kubeJs folder";
             if (folderBrowserDialog.ShowDialog() == DialogResult.OK)
@@ -141,7 +159,8 @@ namespace FoodAdder
             bool isfull = false;
             for (int i = 0; i < nutrientTable.RowCount; i++)
             {
-                if (nutrientTable.GetControlFromPosition(1, i).Text == string.Empty) { 
+                if (nutrientTable.GetControlFromPosition(1, i).Text == string.Empty)
+                {
                     isfull = false;
                     break;
                 }
@@ -167,14 +186,14 @@ namespace FoodAdder
 
             for (int i = 0; i < nutrientTable.RowCount; i++)
             {
-                nutrientTable.GetControlFromPosition(1, i).Text = item.nutrients[nutrientTable.GetControlFromPosition(0, i).Text].ToString();
+                nutrientTable.GetControlFromPosition(1, i).Text = item.nutrients[invTranslationDictionary[nutrientTable.GetControlFromPosition(0, i).Text]].ToString();
             }
             if (selectBox.SelectedIndex < FoodTable.RowCount)
-            if (FoodTable.Rows[selectBox.SelectedIndex] != null)
-            {
-                FoodTable.Rows[selectBox.SelectedIndex].Selected = true;
-                FoodTable.FirstDisplayedScrollingRowIndex = selectBox.SelectedIndex;
-            }
+                if (FoodTable.Rows[selectBox.SelectedIndex] != null)
+                {
+                    FoodTable.Rows[selectBox.SelectedIndex].Selected = true;
+                    FoodTable.FirstDisplayedScrollingRowIndex = selectBox.SelectedIndex;
+                }
         }
 
         private void AddValue_Click(object sender, EventArgs e)
@@ -211,7 +230,7 @@ namespace FoodAdder
                 selectBox.SelectedItem = newItem;
                 rowIndex = FoodTable.RowCount;
                 foodDictionary.TryAdd(newItem.id, newItem);
-                overwriteOldFiles(foodDictionary, filePath.Text);
+                overwriteFiles(foodDictionary, filePath.Text);
             }
         }
 
@@ -233,10 +252,10 @@ namespace FoodAdder
 
             foodDictionary[((foodItem)selectBox.SelectedItem).id] = newFood;
 
-            overwriteOldFiles(foodDictionary, filePath.Text);
+            overwriteFiles(foodDictionary, filePath.Text);
         }
 
-        private void overwriteOldFiles(Dictionary<string, foodItem> foodDictionary, string path)
+        private void overwriteFiles(Dictionary<string, foodItem> foodDictionary, string path)
         {
             int index = rowIndex;
             string scalePath = string.Concat(path, "\\data\\nutritional\\data_maps\\item\\nutrient_scales.json");
@@ -277,18 +296,12 @@ namespace FoodAdder
 
                 foodItem food = item.Value;
 
-                if (failsafe) {
+                if (failsafe)
+                {
                     string placeholder = "vegetable";
-                    if (TranslationDictionary.ContainsValue("vegetable"))
-                    {
-                        foreach (var val in TranslationDictionary)
-                        {
-                            if (val.Value == "vegetable") placeholder = val.Key;
-                        }
-                    }
-                    mainJs += "event.add('nutritional:nutrient/" + placeholder + "', '" + food.id + "')\n";
 
-                    scaleJson += "\"" + item.Value.id + "\": {\n\"scales\": {" + "\"nutritional:" + placeholder + "\": " + 0;
+                    mainJs += "event.add('nutritional:nutrient/" + placeholder + "', '" + food.id + "')\n";
+                    scaleJson += "\"" + item.Value.id + "\": {\n\"scales\": {\n" + "\"nutritional:" + placeholder + "\": " + 1 + "}\n},\n";
                     continue;
                 }
                 else
@@ -299,9 +312,6 @@ namespace FoodAdder
                         if (food.nutrients.ContainsKey(nutrients[i]))
                         {
                             string nutrient = nutrients[i];
-                            if (TranslationDictionary.ContainsKey(nutrient)){
-                                nutrient = TranslationDictionary[nutrient];
-                            }
                             if (food.nutrients[nutrients[i]] == 0) continue;
                             mainJs += "event.add('nutritional:nutrient/" + nutrient + "', '" + food.id + "')\n";
                         }
@@ -314,10 +324,6 @@ namespace FoodAdder
                         if (food.nutrients.ContainsKey(nutrients[i]))
                         {
                             string nutrient = nutrients[i];
-                            if (TranslationDictionary.ContainsKey(nutrient))
-                            {
-                                nutrient = TranslationDictionary[nutrient];
-                            }
                             if (food.nutrients[nutrients[i]] == 0) continue;
                             scaleJson += "\"nutritional:" + nutrient + "\": " + food.nutrients[nutrients[i]] + ",";
                         }
@@ -334,7 +340,8 @@ namespace FoodAdder
             File.WriteAllText(scalePath, scaleJson);
             File.WriteAllText(mainPath, string.Concat(mainJs, nonNutrientPartMain));
 
-            if (FirstWrite) {
+            if (FirstWrite)
+            {
                 File.WriteAllText(scalePath + ".old", scaleJsonOld);
                 File.WriteAllText(mainPath + ".old", mainJsOld);
                 FirstWrite = false;
@@ -414,7 +421,7 @@ namespace FoodAdder
         private void SumCheck_CheckedChanged(object sender, EventArgs e)
         {
             hasSaved = false;
-            
+
         }
 
         private void DeleteEntry_Click(object sender, EventArgs e)
@@ -428,7 +435,7 @@ namespace FoodAdder
 
             foodDictionary.Remove(id);
             rowIndex = foodDictionary.Count - 1;
-            overwriteOldFiles(foodDictionary, filePath.Text);
+            overwriteFiles(foodDictionary, filePath.Text);
         }
 
         private void filePath_TextChanged(object sender, EventArgs e)
@@ -437,68 +444,21 @@ namespace FoodAdder
             string scalePath = string.Concat(selectedpath, "\\data\\nutritional\\data_maps\\item\\nutrient_scales.json");
             string mainPath = string.Concat(selectedpath, "\\server_scripts\\main.js");
             string nutrPath = string.Concat(selectedpath, "\\data\\nutritional\\nutritional\\nutrient\\");
-            string usLangPath = string.Concat(selectedpath, "\\assets\\nutritional\\lang\\en_us.json");
-
-            List<string> banList = new List<string>();
-            banList.Add("grain");
-            banList.Add("protein");
-            banList.Add("dairy");
-            banList.Add("fruit");
-            banList.Add("vegetable");
-
-            string lang = string.Empty;
 
             nutrientTable.ColumnCount = 2;
+            string lang = string.Empty;
 
-            if (File.Exists(usLangPath)) lang = File.ReadAllText(usLangPath);
+            if (File.Exists(langPath)) lang = File.ReadAllText(langPath);
             if (!Directory.Exists(nutrPath)) return;
 
             TextBox ctrl;
 
-            foreach (var file in Directory.GetFiles(nutrPath))
-            {
+            UpdateTranslations(lang, nutrPath);
 
-                if (file.Substring(file.Length - 5).Equals(".json"))
-                {
-                    int suffixIndex = file.IndexOf(".json");
-                    int nameStart = file.LastIndexOf("\\") + 1;
-                    string nutrientName = file.Substring(nameStart, suffixIndex - nameStart);
-                    string realname = nutrientName;
-                    int nutrientTranslationIndex = lang.IndexOf(':', lang.IndexOf(nutrientName)) + 1;
-                    int endIndex = lang.IndexOf(',', nutrientTranslationIndex);
-                    if (endIndex == -1) endIndex = lang.IndexOf('}', nutrientTranslationIndex);
-                    if (lang.Contains(nutrientName)) nutrientName = lang.Substring(nutrientTranslationIndex, endIndex - nutrientTranslationIndex);
-                    nutrientName = nutrientName.ToLower().Trim();
-                    foreach (var banned in banList)
-                    {
-                        if (realname.Contains(banned))
-                        {
-                            TranslationDictionary.TryAdd(nutrientName, banned);
-                        }
-                    }
-                    nutrients.Add(nutrientName);
-                    nutrientTable.RowCount++;
-                    nutrientTable.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-                    for (int col = 0; col < nutrientTable.ColumnCount; col++)
-                    {
-                        if (col == 0) ctrl = new TextBox { Text = nutrientName, Dock = DockStyle.Fill, ReadOnly = true };
-                        else ctrl = new TextBox { Text = " ", Dock = DockStyle.Fill };
-                        ctrl.Margin = new Padding(0);
-                        nutrientTable.Controls.Add(ctrl, col, nutrientTable.RowCount - 1);
-                    }
-                }
-            }
-
-
-            foreach (var banned in banList)
-            {
-                if (TranslationDictionary.ContainsValue(banned)) continue;
-
-                nutrients.Add(banned);
-
+            for (int i = 0; i < nutrients.Count; i++){
                 nutrientTable.RowCount++;
                 nutrientTable.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-                ctrl = new TextBox { Text = banned, Dock = DockStyle.Fill, ReadOnly = true };
+                ctrl = new TextBox { Text = TranslationDictionary[nutrients[i]], Dock = DockStyle.Fill, ReadOnly = true };
                 ctrl.Margin = new Padding(0);
                 nutrientTable.Controls.Add(ctrl, 0, nutrientTable.RowCount - 1);
                 ctrl = new TextBox { Text = " ", Dock = DockStyle.Fill };
@@ -511,7 +471,6 @@ namespace FoodAdder
             {
                 IdTx.Enabled = true;
                 nutrientTable.Enabled = true;
-
 
                 string scaleJson = File.ReadAllText(scalePath);
                 string mainJs = File.ReadAllText(mainPath);
@@ -546,7 +505,7 @@ namespace FoodAdder
                 AddValue.Enabled = true;
                 selectBox.DisplayMember = "name";
                 var foodList = foodDictionary.Values.ToList();
-                
+
                 selectBox.DataSource = new BindingList<foodItem>(foodList);
 
                 DataTable savior = new DataTable();
@@ -595,12 +554,11 @@ namespace FoodAdder
                     return;
                 }
                 int startindex = contents.IndexOf(indicator) + indicator.Length;
-                //This is because it's logged multiple times for some reason? Check it until we're at the last one
-                while (contents.IndexOf(indicator, startindex) != -1) startindex = contents.IndexOf(indicator, startindex) + indicator.Length;
+                //This is because it's logged multiple times for some reason? We need the last one, which is the one that contains all the ids
+                startindex = contents.LastIndexOf(indicator, startindex) + indicator.Length;
 
                 int endindex = 0;
                 string id = string.Empty;
-                int absoluteEnd = contents.IndexOf("[minecraft:item]");
 
                 do
                 {
@@ -619,7 +577,7 @@ namespace FoodAdder
 
                     foodDictionary.TryAdd(id.Trim(), toBeAdded);
                 }
-                while (!contents.Substring(endindex, 50).Contains("[minecraft:item]"));
+                while (!contents.Substring(endindex).Contains("[minecraft:item]"));
             }
         }
         private void NutritionAdder_FormClosing(object sender, FormClosingEventArgs e)
@@ -629,12 +587,130 @@ namespace FoodAdder
                 e.Cancel = true;
         }
 
+        List<string> UpdateTranslations(string lang, string nutrPath)
+        {
+            List<string> banList = new List<string>();
+            banList.Add("grain");
+            banList.Add("protein");
+            banList.Add("dairy");
+            banList.Add("fruit");
+            banList.Add("vegetable");
+
+            nutrients = new List<string>();
+            TranslationDictionary = new Dictionary<string, string>();
+
+            //If lang is empty, we just use the nutrient names as-is, otherwise we translate them,
+            if (lang == string.Empty)
+            {
+                foreach (var file in Directory.GetFiles(nutrPath))
+                {
+                    if (file.Substring(file.Length - 5).Equals(".json"))
+                    {
+                        int suffixIndex = file.IndexOf(".json");
+                        int nameStart = file.LastIndexOf("\\") + 1;
+                        string realname = file.Substring(nameStart, suffixIndex - nameStart);
+                        TranslationDictionary.TryAdd(realname, realname);
+                        nutrients.Add(realname);
+                    }
+                }
+                //Also add in the default nutrients
+                foreach (var banned in banList)
+                {
+                    TranslationDictionary.TryAdd(banned, banned);
+                    if (!nutrients.Contains(banned)) nutrients.Add(banned);
+                }
+                //populate translation dictionary with key = value entries for all nutrients, since we don't have a lang file to translate them with
+                foreach (var nutrient in nutrients)
+                {
+                    TranslationDictionary.TryAdd(nutrient, nutrient);
+                    invTranslationDictionary.TryAdd(nutrient, nutrient);
+                }
+
+                return nutrients;
+            }
+
+            foreach (var file in Directory.GetFiles(nutrPath))
+            {
+
+                if (file.Substring(file.Length - 5).Equals(".json"))
+                {
+                    int suffixIndex = file.IndexOf(".json");
+                    int nameStart = file.LastIndexOf("\\") + 1;
+                    string realname = file.Substring(nameStart, suffixIndex - nameStart);
+                    string translatedName = realname;
+                    int nutrientTranslationIndex = lang.IndexOf(':', lang.IndexOf(translatedName)) + 1;
+                    int endIndex = lang.IndexOf(',', nutrientTranslationIndex);
+                    if (endIndex == -1) endIndex = lang.IndexOf('}', nutrientTranslationIndex);
+                    if (lang.Contains(translatedName))
+                    {
+                        translatedName = lang.Substring(nutrientTranslationIndex, endIndex - nutrientTranslationIndex).Trim();
+                        TranslationDictionary.TryAdd(realname, translatedName);
+                    }
+                    translatedName = translatedName.Trim();
+                    if (banList.Contains(realname))
+                    {
+                        TranslationDictionary.TryAdd(realname, translatedName);
+                    }
+                    nutrients.Add(realname);
+                }
+            }
+
+
+            foreach (var banned in banList)
+            {
+                if (lang.Contains(banned))
+                {
+                    int startIndex = lang.IndexOf(':', lang.IndexOf(banned)) + 1;
+                    int endIndex = lang.IndexOf(',', startIndex);
+                    if (endIndex == -1) endIndex = lang.IndexOf('}', startIndex);
+                    string translatedName = lang.Substring(startIndex, endIndex - startIndex).Trim();
+                    TranslationDictionary.TryAdd(banned, translatedName);
+                }
+                else TranslationDictionary.Add(banned, banned);
+                if (!nutrients.Contains(banned)) {
+                    nutrients.Add(banned);
+                }
+            }
+
+            foreach (var entry in TranslationDictionary)
+            {
+                invTranslationDictionary.TryAdd(entry.Value, entry.Key);
+            }
+
+            return nutrients;
+        }
+
+        void reDrawTables()
+        {
+            DataTable savior = new DataTable();
+
+            savior.Columns.Add("id");
+            savior.Columns.Add("name");
+            for (int i = 0; i < nutrients.Count; i++)
+            {
+                if (!savior.Columns.Contains(TranslationDictionary[nutrients[i]])) savior.Columns.Add(TranslationDictionary[nutrients[i]]);
+            }
+            foreach (var food in foodDictionary)
+            {
+                string[] nutrientparams = new string[nutrients.Count + 2];
+                nutrientparams[0] = food.Key;
+                nutrientparams[1] = food.Value.name;
+                for (int i = 2; i < nutrients.Count + 2; i++)
+                {
+                    nutrientparams[i] = ((food.Value.nutrients.TryGetValue(nutrients[i - 2], out float val) == true) ? val : 0).ToString();
+                }
+                savior.Rows.Add(nutrientparams);
+            }
+            FoodTable.DataSource = savior;
+            FoodTable.Columns[0].ReadOnly = FoodTable.Columns[1].ReadOnly = true;
+        }
+
         public class foodItem
         {
             public string id { get; set; }
             public string name { get; set; }
 
-            public Dictionary<string, float> nutrients { get; set; }
+            public Dictionary<string, float> nutrients { get; set; } = new Dictionary<string, float>();
 
             public static int Compare(foodItem a, foodItem b)
             {
@@ -650,5 +726,19 @@ namespace FoodAdder
             }
         }
 
+        private void SetLang_Click(object sender, EventArgs e)
+        {
+            OpenFileDialog fileBrowserDialog = new OpenFileDialog();
+            fileBrowserDialog.Filter = "lang.Json files (en_us.json)|*.json";
+            string lang = string.Empty;
+
+            if (fileBrowserDialog.ShowDialog() == DialogResult.OK)
+            {
+                langPath = fileBrowserDialog.FileName;
+                lang = File.ReadAllText(langPath);
+            }
+            UpdateTranslations(lang, Path.Combine(filePath.Text, "data", "nutritional", "nutritional", "nutrient"));
+            reDrawTables();
+        }
     }
 }
