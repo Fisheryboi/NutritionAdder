@@ -390,6 +390,8 @@ namespace FoodAdder
         private void FoodTable_SelectionChanged(object sender, EventArgs e)
         {
             if (nutrientTable.GetControlFromPosition(0, 0) == null) return;
+            if (FoodTable.SelectedCells.Count + FoodTable.SelectedColumns.Count + FoodTable.SelectedRows.Count == 0) return;
+            if (FoodTable.SelectedCells[0].OwningRow == FoodTable.Rows[0]) return;
             hasSaved = false;
             if (FoodTable.SelectedRows.Count == 0) return;
             else if (FoodTable.SelectedRows[0].Cells.Count == 0) return;
