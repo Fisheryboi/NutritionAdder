@@ -50,6 +50,7 @@ namespace FoodAdder
             Import = new Button();
             nutrientTable = new TableLayoutPanel();
             SelectLang = new Button();
+            sumToOne = new Button();
             ((System.ComponentModel.ISupportInitialize)FoodTable).BeginInit();
             ((System.ComponentModel.ISupportInitialize)picture).BeginInit();
             SuspendLayout();
@@ -263,12 +264,25 @@ namespace FoodAdder
             SelectLang.UseVisualStyleBackColor = true;
             SelectLang.Click += SetLang_Click;
             // 
+            // sumToOne
+            // 
+            sumToOne.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            sumToOne.Enabled = false;
+            sumToOne.Location = new Point(595, 265);
+            sumToOne.Name = "sumToOne";
+            sumToOne.Size = new Size(137, 24);
+            sumToOne.TabIndex = 33;
+            sumToOne.Text = "Sum values to one";
+            sumToOne.UseVisualStyleBackColor = true;
+            sumToOne.Click += sumToOne_Click;
+            // 
             // NutritionAdder
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             BackColor = SystemColors.Control;
             ClientSize = new Size(744, 352);
+            Controls.Add(sumToOne);
             Controls.Add(SelectLang);
             Controls.Add(nutrientTable);
             Controls.Add(Import);
@@ -315,5 +329,6 @@ namespace FoodAdder
         private Button Import;
         private TableLayoutPanel nutrientTable;
         private Button SelectLang;
+        private Button sumToOne;
     }
 }

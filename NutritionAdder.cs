@@ -457,7 +457,8 @@ namespace FoodAdder
 
             UpdateTranslations(lang, nutrPath);
 
-            for (int i = 0; i < nutrients.Count; i++){
+            for (int i = 0; i < nutrients.Count; i++)
+            {
                 nutrientTable.RowCount++;
                 nutrientTable.RowStyles.Add(new RowStyle(SizeType.AutoSize));
                 ctrl = new TextBox { Text = TranslationDictionary[nutrients[i]], Dock = DockStyle.Fill, ReadOnly = true };
@@ -473,6 +474,7 @@ namespace FoodAdder
             {
                 IdTx.Enabled = true;
                 nutrientTable.Enabled = true;
+                sumToOne.Enabled = true;
 
                 string scaleJson = File.ReadAllText(scalePath);
                 string mainJs = File.ReadAllText(mainPath);
@@ -561,6 +563,7 @@ namespace FoodAdder
 
                 int endindex = 0;
                 string id = string.Empty;
+                int contentsEnd = contents.IndexOf("objects");
 
                 do
                 {
@@ -579,7 +582,7 @@ namespace FoodAdder
 
                     foodDictionary.TryAdd(id.Trim(), toBeAdded);
                 }
-                while (!contents.Substring(endindex).Contains("[minecraft:item]"));
+                while (!id.Equals(" "));
             }
         }
         private void NutritionAdder_FormClosing(object sender, FormClosingEventArgs e)
@@ -669,7 +672,8 @@ namespace FoodAdder
                     TranslationDictionary.TryAdd(banned, translatedName);
                 }
                 else TranslationDictionary.Add(banned, banned);
-                if (!nutrients.Contains(banned)) {
+                if (!nutrients.Contains(banned))
+                {
                     nutrients.Add(banned);
                 }
             }
@@ -741,6 +745,33 @@ namespace FoodAdder
             }
             UpdateTranslations(lang, Path.Combine(filePath.Text, "data", "nutritional", "nutritional", "nutrient"));
             reDrawTables();
+        }
+
+        private void sumToOne_Click(object sender, EventArgs e)
+        {
+            float sum = 0;
+            foreach (var controller in nutrientTable.Controls)
+            {
+                if (controller is TextBox textBox)
+                {
+                    if (float.TryParse(textBox.Text, out float value))
+                    {
+                        sum += value;
+                    }
+                }
+            }
+            if (sum == 0 || float.IsNaN(sum)) sum = 1;
+            foreach (var controller in nutrientTable.Controls)
+            {
+                if (controller is TextBox textBox)
+                {
+                    if (float.TryParse(textBox.Text, out float value))
+                    {
+                        float newValue = value / sum;
+                        textBox.Text = newValue.ToString("0.###");
+                    }
+                }
+            }
         }
     }
 }
